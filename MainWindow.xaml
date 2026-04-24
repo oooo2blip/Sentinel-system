@@ -1,0 +1,483 @@
+<Window x:Class="SentinelMonitor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SentinelMonitor.Controls"
+        xmlns:converters="clr-namespace:SentinelMonitor.Converters"
+        xmlns:tb="http://www.hardcodet.net/taskbar"
+        Title="Sentinel Monitor"
+        Height="800"
+        Width="900"
+        MinWidth="800"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Topmost="{Binding IsTopmost}">
+    
+    <Window.Resources>
+        <converters:IsGreaterThanConverter x:Key="IsGreaterThanConverter"/>
+        <converters:IndexConverter x:Key="IndexConverter"/>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        
+        <DataTemplate x:Key="ApplicationTemplate">
+            <Border Background="{StaticResource BackgroundSecondary}"
+                    CornerRadius="6"
+                    Padding="10"
+                    Margin="0,0,0,8"
+                    Cursor="Hand"
+                    MouseLeftButtonDown="ApplicationItem_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <Image Grid.Column="0"
+                           Source="{Binding Icon}"
+                           Width="32"
+                           Height="32"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0"/>
+                    
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ProcessName}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="{Binding WindowTitle}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource TextMuted}"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="300"/>
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="2"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding CpuUsage, StringFormat=F1}%"
+                                   FontFamily="{StaticResource MonospaceFont}"
+                                   FontSize="12"
+                                   HorizontalAlignment="Right">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CpuUsage}" Value="0">
+                                            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CpuUsage, Converter={StaticResource IsGreaterThanConverter}, ConverterParameter=70}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource StatusOrange}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CpuUsage, Converter={StaticResource IsGreaterThanConverter}, ConverterParameter=90}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource StatusRed}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                    <Setter Property="Foreground" Value="{StaticResource StatusGreen}"/>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding MemoryUsage, StringFormat=F1} MB"
+                                   FontFamily="{StaticResource MonospaceFont}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        
+        <Style x:Key="GaugeContainerStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BackgroundSecondary}"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="15"/>
+        </Style>
+        
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <Border Grid.Row="0"
+                Background="{StaticResource BackgroundSecondary}"
+                Padding="15,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="Sentinel Monitor"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text=" v1.0"
+                               FontSize="12"
+                               Foreground="{StaticResource TextMuted}"
+                               VerticalAlignment="Center"
+                               Margin="5,0,0,0"/>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal">
+                    <CheckBox Content="始终置顶"
+                              IsChecked="{Binding IsTopmost}"
+                              Command="{Binding ToggleTopmostCommand}"
+                              VerticalAlignment="Center"
+                              Margin="0,0,20,0"/>
+                    
+                    <TextBlock Text="刷新间隔:"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+                    
+                    <ComboBox ItemsSource="{Binding RefreshIntervals}"
+                              SelectedItem="{Binding SelectedRefreshInterval}"
+                              Width="60"
+                              Margin="0,0,10,0"
+                              SelectionChanged="RefreshInterval_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat={}{0}s}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    
+                    <Button Content="设置"
+                            Command="{Binding OpenSettingsCommand}"
+                            Padding="15,5"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                
+                <Grid Grid.Row="0" Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <Border Grid.Column="0" Style="{StaticResource GaugeContainerStyle}">
+                        <StackPanel>
+                            <TextBlock Text="CPU" Style="{StaticResource SectionTitleStyle}"/>
+                            <controls:CircularGauge Value="{Binding Metrics.CpuTotalUsage}"
+                                                     Title="总使用率"
+                                                     Subtitle="所有核心"/>
+                            
+                            <ItemsControl ItemsSource="{Binding Metrics.CpuCoreUsages}"
+                                          Margin="0,15,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BackgroundTertiary}"
+                                                CornerRadius="4"
+                                                Padding="8,4"
+                                                Margin="0,0,8,8">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="核心 "
+                                                           FontSize="10"
+                                                           Foreground="{StaticResource TextMuted}"/>
+                                                <TextBlock Text="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContentPresenter}, Converter={StaticResource IndexConverter}}"
+                                                           FontSize="10"
+                                                           Foreground="{StaticResource TextMuted}"/>
+                                                <TextBlock Text=": "
+                                                           FontSize="10"
+                                                           Foreground="{StaticResource TextMuted}"/>
+                                                <TextBlock Text="{Binding StringFormat=F1}%"
+                                                           FontSize="10"
+                                                           FontFamily="{StaticResource MonospaceFont}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding}" Value="0">
+                                                                    <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding, Converter={StaticResource IsGreaterThanConverter}, ConverterParameter=70}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource StatusOrange}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding, Converter={StaticResource IsGreaterThanConverter}, ConverterParameter=90}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource StatusRed}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                            <Setter Property="Foreground" Value="{StaticResource StatusGreen}"/>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Border Grid.Column="2" Style="{StaticResource GaugeContainerStyle}">
+                        <StackPanel>
+                            <TextBlock Text="内存" Style="{StaticResource SectionTitleStyle}"/>
+                            <controls:CircularGauge Value="{Binding Metrics.MemoryUsagePercent}"
+                                                     Title="使用占比"/>
+                            
+                            <Grid Margin="0,20,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="已用"
+                                               FontSize="11"
+                                               Foreground="{StaticResource TextMuted}"/>
+                                    <TextBlock Text="{Binding Metrics.MemoryUsed, StringFormat=F1}"
+                                               FontSize="18"
+                                               FontFamily="{StaticResource MonospaceFont}"
+                                               FontWeight="Medium"
+                                               Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock Text="GB"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                
+                                <TextBlock Grid.Column="1"
+                                           Text="/"
+                                           FontSize="24"
+                                           Foreground="{StaticResource TextMuted}"
+                                           VerticalAlignment="Center"/>
+                                
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                    <TextBlock Text="总量"
+                                               FontSize="11"
+                                               Foreground="{StaticResource TextMuted}"
+                                               HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding Metrics.MemoryTotal, StringFormat=F1}"
+                                               FontSize="18"
+                                               FontFamily="{StaticResource MonospaceFont}"
+                                               FontWeight="Medium"
+                                               Foreground="{StaticResource TextPrimary}"
+                                               HorizontalAlignment="Right"/>
+                                    <TextBlock Text="GB"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMuted}"
+                                               HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                
+                <Border Grid.Row="1"
+                        Background="{StaticResource BackgroundSecondary}"
+                        CornerRadius="12"
+                        Padding="15"
+                        Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <TextBlock Grid.Row="0" Text="磁盘 I/O" Style="{StaticResource SectionTitleStyle}"/>
+                        
+                        <Grid Grid.Row="1" Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="0"
+                                                             Title="读取速度"
+                                                             Value="{Binding Metrics.DiskReadSpeed}"
+                                                             Maximum="500"
+                                                             DisplayValue="{Binding Metrics.DiskReadSpeed, StringFormat=F2} MB/s"
+                                                             UseGradient="True"/>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="2"
+                                                             Title="写入速度"
+                                                             Value="{Binding Metrics.DiskWriteSpeed}"
+                                                             Maximum="500"
+                                                             DisplayValue="{Binding Metrics.DiskWriteSpeed, StringFormat=F2} MB/s"
+                                                             UseGradient="True"/>
+                        </Grid>
+                        
+                        <TextBlock Grid.Row="2" Text="网络" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,5"/>
+                        
+                        <Grid Grid.Row="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="0"
+                                                             Title="下载速率"
+                                                             Value="{Binding Metrics.NetworkDownloadSpeed}"
+                                                             Maximum="100"
+                                                             DisplayValue="{Binding Metrics.NetworkDownloadSpeed, StringFormat=F2} MB/s"
+                                                             UseGradient="True"/>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="2"
+                                                             Title="上传速率"
+                                                             Value="{Binding Metrics.NetworkUploadSpeed}"
+                                                             Maximum="100"
+                                                             DisplayValue="{Binding Metrics.NetworkUploadSpeed, StringFormat=F2} MB/s"
+                                                             UseGradient="True"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+                
+                <Border Grid.Row="2"
+                        Background="{StaticResource BackgroundSecondary}"
+                        CornerRadius="12"
+                        Padding="15">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <TextBlock Grid.Row="0" Text="温度" Style="{StaticResource SectionTitleStyle}"/>
+                        
+                        <Grid Grid.Row="1" Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="0"
+                                                             Title="CPU 温度"
+                                                             Value="{Binding Metrics.CpuTemperature}"
+                                                             Maximum="100"
+                                                             DisplayValue="{Binding Metrics.CpuTemperature, StringFormat=F1} °C"/>
+                            
+                            <controls:HorizontalProgressBar Grid.Column="2"
+                                                             Title="GPU 温度"
+                                                             Value="{Binding Metrics.GpuTemperature}"
+                                                             Maximum="100"
+                                                             DisplayValue="{Binding Metrics.GpuTemperature, StringFormat=F1} °C"/>
+                        </Grid>
+                        
+                        <TextBlock Grid.Row="2" Text="运行中的应用" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,5"/>
+                        
+                        <ListView Grid.Row="3"
+                                  ItemsSource="{Binding Applications}"
+                                  ItemTemplate="{StaticResource ApplicationTemplate}"
+                                  BorderThickness="0"
+                                  Background="Transparent"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  MaxHeight="300">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                        </ListView>
+                    </Grid>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+        
+        <Border Visibility="{Binding IsSettingsOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
+                Background="#80000000"
+                Grid.RowSpan="2">
+            <Border Background="{StaticResource BackgroundSecondary}"
+                    CornerRadius="12"
+                    Padding="20"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="400">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    
+                    <TextBlock Grid.Row="0"
+                               Text="设置"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
+                    
+                    <CheckBox Grid.Row="1"
+                              Content="最小化时隐藏到系统托盘"
+                              IsChecked="{Binding Settings.MinimizeToTray}"
+                              Margin="0,0,0,15"/>
+                    
+                    <Grid Grid.Row="2" Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBlock Grid.Column="0"
+                                   Text="刷新间隔 (秒):"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding RefreshIntervals}"
+                                  SelectedItem="{Binding SelectedRefreshInterval}"
+                                  Command="{Binding ApplyRefreshIntervalCommand}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat={}{0} 秒}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right">
+                        <Button Content="关闭"
+                                Command="{Binding CloseSettingsCommand}"
+                                Padding="20,8"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
+        
+        <tb:TaskbarIcon x:Name="TaskbarIcon"
+                        IconSource="pack://application:,,,/Resources/icon.ico"
+                        ToolTipText="Sentinel Monitor">
+            <tb:TaskbarIcon.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="显示" Click="TrayShow_Click"/>
+                    <MenuItem Header="设置" Click="TraySettings_Click"/>
+                    <Separator/>
+                    <MenuItem Header="退出" Click="TrayExit_Click"/>
+                </ContextMenu>
+            </tb:TaskbarIcon.ContextMenu>
+        </tb:TaskbarIcon>
+    </Grid>
+</Window>
