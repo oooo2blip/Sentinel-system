@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:SentinelMonitor.Controls"
         xmlns:converters="clr-namespace:SentinelMonitor.Converters"
+        xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         xmlns:tb="http://www.hardcodet.net/taskbar"
         Title="Sentinel Monitor"
         Height="800"
@@ -115,6 +116,12 @@
                 </Grid.ColumnDefinitions>
                 
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <iconPacks:Lucide Kind="Activity"
+                                      Width="24"
+                                      Height="24"
+                                      Foreground="{StaticResource StatusGreen}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,8,0"/>
                     <TextBlock Text="Sentinel Monitor"
                                FontSize="16"
                                FontWeight="Bold"
@@ -128,15 +135,34 @@
                 
                 <StackPanel Grid.Column="2"
                             Orientation="Horizontal">
-                    <CheckBox Content="始终置顶"
-                              IsChecked="{Binding IsTopmost}"
+                    <CheckBox IsChecked="{Binding IsTopmost}"
                               Command="{Binding ToggleTopmostCommand}"
                               VerticalAlignment="Center"
-                              Margin="0,0,20,0"/>
+                              Margin="0,0,20,0">
+                        <CheckBox.Content>
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:Lucide Kind="Pin"
+                                                  Width="16"
+                                                  Height="16"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,5,0"/>
+                                <TextBlock Text="始终置顶"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox.Content>
+                    </CheckBox>
                     
-                    <TextBlock Text="刷新间隔:"
-                               VerticalAlignment="Center"
-                               Margin="0,0,8,0"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <iconPacks:Lucide Kind="RefreshCw"
+                                          Width="16"
+                                          Height="16"
+                                          VerticalAlignment="Center"
+                                          Foreground="{StaticResource TextSecondary}"
+                                          Margin="0,0,5,0"/>
+                        <TextBlock Text="刷新间隔:"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+                    </StackPanel>
                     
                     <ComboBox ItemsSource="{Binding RefreshIntervals}"
                               SelectedItem="{Binding SelectedRefreshInterval}"
@@ -150,9 +176,18 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     
-                    <Button Content="设置"
-                            Command="{Binding OpenSettingsCommand}"
-                            Padding="15,5"/>
+                    <Button Command="{Binding OpenSettingsCommand}"
+                            Padding="10,5">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:Lucide Kind="Settings"
+                                              Width="16"
+                                              Height="16"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,5,0"/>
+                            <TextBlock Text="设置"
+                                      VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -422,16 +457,34 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     
-                    <TextBlock Grid.Row="0"
-                               Text="设置"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               Margin="0,0,0,20"/>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,20">
+                        <iconPacks:Lucide Kind="Settings"
+                                          Width="24"
+                                          Height="24"
+                                          VerticalAlignment="Center"
+                                          Foreground="{StaticResource TextSecondary}"
+                                          Margin="0,0,10,0"/>
+                        <TextBlock Text="设置"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                     
                     <CheckBox Grid.Row="1"
-                              Content="最小化时隐藏到系统托盘"
                               IsChecked="{Binding Settings.MinimizeToTray}"
-                              Margin="0,0,0,15"/>
+                              Margin="0,0,0,15">
+                        <CheckBox.Content>
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:Lucide Kind="Minimize2"
+                                                  Width="16"
+                                                  Height="16"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,5,0"/>
+                                <TextBlock Text="最小化时隐藏到系统托盘"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox.Content>
+                    </CheckBox>
                     
                     <Grid Grid.Row="2" Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
@@ -439,10 +492,15 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         
-                        <TextBlock Grid.Column="0"
-                                   Text="刷新间隔 (秒):"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,10,0"/>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <iconPacks:Lucide Kind="RefreshCw"
+                                              Width="16"
+                                              Height="16"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,5,0"/>
+                            <TextBlock Text="刷新间隔 (秒):"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
                         
                         <ComboBox Grid.Column="1"
                                   ItemsSource="{Binding RefreshIntervals}"
@@ -459,9 +517,18 @@
                     <StackPanel Grid.Row="3"
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Right">
-                        <Button Content="关闭"
-                                Command="{Binding CloseSettingsCommand}"
-                                Padding="20,8"/>
+                        <Button Command="{Binding CloseSettingsCommand}"
+                                Padding="20,8">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:Lucide Kind="X"
+                                                  Width="16"
+                                                  Height="16"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,5,0"/>
+                                <TextBlock Text="关闭"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>
