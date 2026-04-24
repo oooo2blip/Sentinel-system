@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Management;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LibreHardwareMonitor.Hardware;
 using SentinelMonitor.Models;
 
 namespace SentinelMonitor.Services;
@@ -15,6 +16,7 @@ public partial class PerformanceMonitorService : ObservableObject, IDisposable
     private readonly List<PerformanceCounter> _networkDownloadCounters = new();
     private readonly List<PerformanceCounter> _networkUploadCounters = new();
     
+    private readonly Computer _computer;
     private ulong _totalMemory;
     private bool _disposed;
 
@@ -23,6 +25,13 @@ public partial class PerformanceMonitorService : ObservableObject, IDisposable
 
     public PerformanceMonitorService()
     {
+        _computer = new Computer
+        {
+            IsCpuEnabled = true,
+            IsGpuEnabled = true
+        };
+        _computer.Open();
+
         _cpuTotalCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total");
         
         var category = new PerformanceCounterCategory("Processor");
@@ -99,50 +108,53 @@ public partial class PerformanceMonitorService : ObservableObject, IDisposable
         Metrics = metrics;
     }
 
-    private static double GetCpuTemperature()
+    private double GetCpuTemperature()
     {
         try
         {
-            var searcher = new ManagementObjectSearcher(@"root\WMI", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
-            foreach (var obj in searcher.Get())
+            foreach (var hardware in _computer.Hardware)
             {
-                var temp = (uint)obj["CurrentTemperature"];
-                return Math.Round((temp - 2732) / 10.0, 1);
+                if (hardware.HardwareType == HardwareType.Cpu)
+                {
+                    hardware.Update();
+                    foreach (var sensor in hardware.Sensors)
+                    {
+                        if (sensor.SensorType == SensorType.Temperature && sensor.Value.HasValue)
+                        {
+                            if (sensor.Name.Contains("Package") || sensor.Name.Contains("CPU"))
+                            {
+                                return Math.Round(sensor.Value.Value, 1);
+                            }
+                        }
+                    }
+                }
             }
         }
         catch
         {
-            try
-            {
-                var searcher = new ManagementObjectSearcher(@"root\OpenHardwareMonitor", "SELECT Value FROM Sensor WHERE SensorType='Temperature' AND Name LIKE '%CPU%'");
-                foreach (var obj in searcher.Get())
-                {
-                    var value = obj["Value"];
-                    if (value != null)
-                    {
-                        return Math.Round(Convert.ToDouble(value), 1);
-                    }
-                }
-            }
-            catch
-            {
-                return 0;
-            }
+            return 0;
         }
         return 0;
     }
 
-    private static double GetGpuTemperature()
+    private double GetGpuTemperature()
     {
         try
         {
-            var searcher = new ManagementObjectSearcher(@"root\OpenHardwareMonitor", "SELECT Value FROM Sensor WHERE SensorType='Temperature' AND Name LIKE '%GPU%'");
-            foreach (var obj in searcher.Get())
+            foreach (var hardware in _computer.Hardware)
             {
-                var value = obj["Value"];
-                if (value != null)
+                if (hardware.HardwareType == HardwareType.GpuNvidia || 
+                    hardware.HardwareType == HardwareType.GpuAmd ||
+                    hardware.HardwareType == HardwareType.GpuIntel)
                 {
-                    return Math.Round(Convert.ToDouble(value), 1);
+                    hardware.Update();
+                    foreach (var sensor in hardware.Sensors)
+                    {
+                        if (sensor.SensorType == SensorType.Temperature && sensor.Value.HasValue)
+                        {
+                            return Math.Round(sensor.Value.Value, 1);
+                        }
+                    }
                 }
             }
         }
@@ -158,6 +170,7 @@ public partial class PerformanceMonitorService : ObservableObject, IDisposable
         if (_disposed) return;
         _disposed = true;
         
+        _computer.Close();
         _cpuTotalCounter.Dispose();
         _memoryAvailableCounter.Dispose();
         _diskReadCounter.Dispose();
